@@ -49,7 +49,6 @@ public sealed class ControlsGuideFeedback : MonoBehaviour
     [SerializeField] private ControlsGuideTabs deviceTabs;
     [SerializeField] private Text gamepadBindingHint;
 
-    private const string DefaultHint = "키변경 : 키캡 선택 → Enter/클릭 → 새 입력 · Esc 뒤로";
     private Keycap[] allKeycaps;
     private ButtonControl capturedGamepadButton;
     private Text CurrentHint => deviceTabs != null && deviceTabs.ShowingGamepad ? gamepadBindingHint : bindingHint;
@@ -75,9 +74,9 @@ public sealed class ControlsGuideFeedback : MonoBehaviour
         resetButton.onClick.AddListener(() =>
         {
             bool gamepad = deviceTabs != null && deviceTabs.ShowingGamepad;
-            resetConfirmation.Show(gamepad ? "패드 설정 초기화" : "키 설정 초기화",
-                gamepad ? "패드 버튼을 기본값으로 되돌릴까요?" : "키 설정을 기본값으로 되돌릴까요?",
-                string.Empty, "복원", "취소", resetButton,
+            resetConfirmation.Show(GameLocalization.Get(gamepad ? "reset_gamepad" : "reset_keys"),
+                GameLocalization.Get(gamepad ? "reset_gamepad_question" : "reset_keys_question"),
+                string.Empty, GameLocalization.Get("restore"), GameLocalization.Get("cancel"), resetButton,
                 accepted => { if (accepted) PlayerKeyBindings.ResetToDefaults(gamepad); });
         });
     }
@@ -157,13 +156,15 @@ public sealed class ControlsGuideFeedback : MonoBehaviour
 
     private void SetDefaultHints()
     {
-        bindingHint.text = DefaultHint;
+        bindingHint.text = GameLocalization.Get("keyboard_hint");
         if (gamepadBindingHint == null) return;
         string submit = PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadSubmitPath);
         string cancel = PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadCancelPath);
         string left = PlayerKeyBindings.GamepadDisplayName("<Gamepad>/leftShoulder");
         string right = PlayerKeyBindings.GamepadDisplayName("<Gamepad>/rightShoulder");
-        gamepadBindingHint.text = $"키변경 : 버튼 선택 → {submit}/클릭 → 새 입력\n{left}/{right} 탭 전환 · {cancel} 뒤로";
+        gamepadBindingHint.text = GameLocalization.Get("gamepad_hint", submit, left, right, cancel);
+        Text menuHint = gamepadBindingHint.transform.parent.Find("MenuHint")?.GetComponent<Text>();
+        if (menuHint != null) menuHint.text = GameLocalization.Get("gamepad_menu_hint", submit, cancel);
     }
 
     private void BeginRebind(Keycap cap)
@@ -187,8 +188,10 @@ public sealed class ControlsGuideFeedback : MonoBehaviour
             if (item.button != null) item.button.interactable = false;
         resetButton.interactable = backButton.interactable = false;
         cap.image.GetComponent<Outline>().enabled = true;
-        string cancel = cap.gamepad ? $"{PlayerKeyBindings.GamepadDisplayName("<Gamepad>/start")}/Esc" : "Esc";
-        CurrentHint.text = $"‘{cap.actionLabel.text}’ 새 입력 대기 · {cancel} 취소";
+        string action = cap.actionLabel.text;
+        CurrentHint.text = cap.gamepad
+            ? GameLocalization.Get("rebind_gamepad", action, PlayerKeyBindings.GamepadDisplayName("<Gamepad>/start"))
+            : GameLocalization.Get("rebind_keyboard", action);
         cap.legend.text = "?";
     }
 
@@ -351,6 +354,6 @@ public sealed class ControlsGuideFeedback : MonoBehaviour
             UIAudio.PlayClick();
             return;
         }
-        CurrentHint.text = "이 입력은 사용할 수 없습니다 · 다른 입력을 누르세요";
+        CurrentHint.text = GameLocalization.Get("invalid_binding");
     }
 }

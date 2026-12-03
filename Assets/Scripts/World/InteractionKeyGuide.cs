@@ -70,6 +70,8 @@ public sealed class InteractionKeyGuide : MonoBehaviour
     public void SetInputType(InteractionInputType type)
     {
         inputType = type;
+        if (type == InteractionInputType.PortalUse && actionLabel != null)
+            actionLabel.GetComponent<LocalizedLabel>()?.SetEntry("travel");
         if (isInitialized) RefreshInputKey();
     }
 

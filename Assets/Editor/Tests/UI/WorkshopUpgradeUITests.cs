@@ -12,10 +12,14 @@ public sealed class WorkshopUpgradeUITests
     private bool originalCanSave;
     private GameObject root;
     private UpgradeShopView view;
+    private UnityEngine.Localization.Locale originalLocale;
 
     [SetUp]
     public void SetUp()
     {
+        originalLocale = UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale;
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale =
+            UnityEditor.Localization.LocalizationEditorSettings.GetLocales().First(locale => locale.Identifier.Code == "ko");
         originalProgress = PlayerPermanentProgress.CreateSnapshot();
         originalCanSave = (bool)typeof(PlayerProgressPersistence).GetField("canSave", PrivateStatic).GetValue(null);
         typeof(PlayerProgressPersistence).GetField("canSave", PrivateStatic).SetValue(null, false);
@@ -29,6 +33,7 @@ public sealed class WorkshopUpgradeUITests
         Restore(originalProgress);
         typeof(PlayerProgressPersistence).GetField("canSave", PrivateStatic).SetValue(null, originalCanSave);
         if (root != null) PrefabUtility.UnloadPrefabContents(root);
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale = originalLocale;
     }
 
     private static void Restore(PlayerProgressData progress) => typeof(PlayerPermanentProgress)
@@ -79,11 +84,11 @@ public sealed class WorkshopUpgradeUITests
         Assert.That(confirm.interactable, Is.False, "Incomplete materials must disable confirmation without hiding upgrade choices.");
         view.SelectUpgrade(UpgradeKind.Health);
         Assert.That(view.SelectedUpgrade, Is.EqualTo(UpgradeKind.Health));
-        Assert.That(selectedHeading.text, Is.EqualTo("체력"));
+        Assert.That(selectedHeading.text, Is.EqualTo("최대 체력"));
         Assert.That(confirm.interactable, Is.False);
         view.SelectUpgrade(UpgradeKind.Attack);
         Assert.That(selectedHeading.text, Is.EqualTo("공격력"));
-        Assert.That(((Text)data.FindProperty("materialPurchaseLabel").objectReferenceValue).text, Is.EqualTo("재료 구매"));
+        Assert.That(((Text)data.FindProperty("materialPurchaseLabel").objectReferenceValue).text, Is.EqualTo("강화 재료 구매"));
         var held = (Image)slots.GetArrayElementAtIndex(0).objectReferenceValue;
         var empty = (Image)slots.GetArrayElementAtIndex(1).objectReferenceValue;
         Assert.That(held.color.a, Is.GreaterThan(empty.color.a));

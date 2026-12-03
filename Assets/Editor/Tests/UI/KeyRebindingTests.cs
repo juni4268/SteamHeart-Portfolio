@@ -194,6 +194,9 @@ public sealed class KeyRebindingTests
     public void GamepadMenuLabelsAndCancelMatchTheDeviceLayout(string layout, bool reversed,
         string submitLabel, string cancelLabel, string shoulderLabel)
     {
+        var originalLocale = UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale;
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale =
+            UnityEditor.Localization.LocalizationEditorSettings.GetLocales().First(locale => locale.Identifier.Code == "ko");
         Gamepad pad = (Gamepad)InputSystem.AddDevice(layout);
         try
         {
@@ -207,8 +210,23 @@ public sealed class KeyRebindingTests
             Assert.That(PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadSubmitPath), Is.EqualTo(submitLabel));
             Assert.That(PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadCancelPath), Is.EqualTo(cancelLabel));
             Assert.That(PlayerKeyBindings.GamepadDisplayName("<Gamepad>/rightShoulder"), Is.EqualTo(shoulderLabel));
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/ControlsGuide.prefab");
+            var guide = UnityEngine.Object.Instantiate(prefab);
+            try
+            {
+                var feedback = guide.GetComponent<ControlsGuideFeedback>();
+                typeof(ControlsGuideFeedback).GetMethod("SetDefaultHints", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(feedback, null);
+                var menuHint = guide.transform.Find("GamepadPage/MenuHint").GetComponent<Text>();
+                Assert.That(menuHint.text, Is.EqualTo($"선택: {submitLabel}\n뒤로: {cancelLabel}"));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(guide); }
         }
-        finally { InputSystem.RemoveDevice(pad); }
+        finally
+        {
+            InputSystem.RemoveDevice(pad);
+            UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale = originalLocale;
+        }
     }
 
     [Test]
@@ -416,7 +434,7 @@ public sealed class KeyRebindingTests
             await Task.Delay(100);
             Assert.That(LastInputDevice.IsGamepad, Is.False);
             Assert.That(Skill("groundSlamView").text, Is.EqualTo("A").IgnoreCase);
-            Assert.That(videoText.text, Is.EqualTo("건너뛰기 [ESC]"));
+            Assert.That(videoText.text, Is.EqualTo("건너뛰기 [Esc]"));
             Assert.That(tabs.ShowingGamepad, Is.True, "Mouse input does not switch an open guide.");
             guideObject.SetActive(false);
             guideObject.SetActive(true);
@@ -530,7 +548,7 @@ public sealed class KeyRebindingTests
             attackCap.Select();
             InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.South));
             await Task.Delay(150);
-            Assert.That(feedback.IsRebinding, Is.True, "A starts input capture.");
+            Assert.That(feedback.IsRebinding, Is.True, $"A starts input capture. Selected: {EventSystem.current?.currentSelectedGameObject?.name}; interactable: {attackCap.IsInteractable()}; gamepad page: {tabs.ShowingGamepad}.");
             InputSystem.QueueStateEvent(pad, new GamepadState());
             await Task.Delay(100);
             InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
@@ -727,7 +745,11 @@ public sealed class KeyRebindingTests
 
             Cap(2).Select(); await Press(Key.Enter);
             await Press(Key.H);
-            Assert.That(feedback.IsRebinding, Is.True, "A duplicate key keeps waiting.");
+            Assert.That(feedback.IsRebinding, Is.False, "A duplicate key is accepted.");
+            Assert.That(Legend(2).text, Is.EqualTo("H").IgnoreCase);
+            Cap(2).Select(); await Press(Key.Enter);
+            await Press(Key.V);
+            Cap(2).Select(); await Press(Key.Enter);
             Assert.That(new SerializedObject(feedback).FindProperty("bindingHint").objectReferenceValue,
                 Is.Not.Null);
             await Press(Key.Escape);
@@ -802,8 +824,9 @@ public sealed class KeyRebindingTests
             Assert.That(Cap(3).interactable, Is.True);
             Cap(2).Select(); await Press(Key.Enter);
             await Click(MouseButton.Left, point);
-            Assert.That(feedback.IsRebinding, Is.True, "Duplicate mouse bindings keep waiting.");
-            await Press(Key.Escape);
+            Assert.That(feedback.IsRebinding, Is.False, "Duplicate mouse bindings are accepted.");
+            Assert.That(Legend(2).text, Is.EqualTo("M1"));
+            Assert.That(PlayerKeyBindings.TryRebind(PlayerKeyBindings.ActionBindingId("Jump"), Key.V, out _), Is.True);
             Assert.That(PlayerKeyBindings.TryRebind(slam, MouseButton.Middle, out _), Is.True);
             Assert.That(((Text)hudData.FindPropertyRelative("keyLabel").objectReferenceValue).text, Is.EqualTo("M3"));
             Cap(7).Select(); await Press(Key.Enter); await Click(MouseButton.Back, point);

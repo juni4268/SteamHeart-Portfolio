@@ -20,6 +20,7 @@ public sealed class WeaponSkinShop : MonoBehaviour
     private bool initialized;
 
     public bool ShowingSkins { get; private set; }
+    public string DisplayName(WeaponSkinData skin) => skin == catalog.DefaultSkin ? GameLocalization.Get("default_weapon") : skin.DisplayName;
     public bool HasRequiredReferences => catalog != null && catalog.DefaultSkin != null &&
         upgradePage != null && skinPage != null && pageButton != null && pageButtonLabel != null &&
         titleLabel != null && selectedName != null && preview != null && rowTemplate != null;
@@ -66,8 +67,8 @@ public sealed class WeaponSkinShop : MonoBehaviour
         ShowingSkins = skins;
         upgradePage.SetActive(!skins);
         skinPage.SetActive(skins);
-        titleLabel.text = skins ? "무기 스킨" : "제작대";
-        pageButtonLabel.text = skins ? "강화" : "무기 스킨";
+        titleLabel.text = GameLocalization.Get(skins ? "weapon_skins" : "workbench");
+        pageButtonLabel.text = GameLocalization.Get(skins ? "upgrade" : "weapon_skins");
         if (skins) Select(selected != null ? selected : catalog.Find(PlayerPermanentProgress.EquippedWeaponSkin) ?? catalog.DefaultSkin);
         Refresh();
         shop?.RefreshNavigation();
@@ -76,7 +77,7 @@ public sealed class WeaponSkinShop : MonoBehaviour
     public void Select(WeaponSkinData skin)
     {
         selected = skin;
-        selectedName.text = skin.DisplayName;
+        selectedName.text = DisplayName(skin);
         if (skinPage.activeInHierarchy) preview.Show(catalog.GetIdle(skin));
         Refresh();
     }

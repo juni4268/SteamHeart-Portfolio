@@ -299,7 +299,7 @@ public sealed class LowerTownIntro : MonoBehaviour
         if (label == null) return;
         string key = LastInputDevice.IsGamepad
             ? PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadCancelPath) : "Esc";
-        label.text = $"건너뛰기 [{key}]";
+        label.text = GameLocalization.Get("skip", key);
     }
 
     private void Finish(float fadeOut)

@@ -67,7 +67,7 @@ public sealed class CutsceneAutoSkipTests
         var field = new SerializedObject(settings.GetComponent<GameSettingsPanel>()).FindProperty("autoSkipWatchedCutscenes");
         var toggle = field.objectReferenceValue as Toggle;
         Assert.That(toggle, Is.Not.Null);
-        Assert.That(toggle.GetComponentInChildren<Text>().text, Is.EqualTo("본 컷신 자동 스킵"));
+        Assert.That(toggle.GetComponentInChildren<Text>().text, Is.EqualTo("이미 본 컷신 자동 건너뛰기"));
         Assert.That(toggle.transform.parent.name, Is.EqualTo("Gameplay"));
 
         var roles = new List<CutsceneId>();

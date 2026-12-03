@@ -10,6 +10,7 @@ public class BossHealth : MonoBehaviour, IDamageable
     [Header("Display")]
     [SerializeField] private string displayName = "BOSS";
     [SerializeField] private string epithet;
+    [SerializeField] private UnityEngine.Localization.LocalizedString localizedEpithet = new UnityEngine.Localization.LocalizedString();
 
     [Header("Health")]
     [SerializeField, Min(1)] private int maxHp = 300;
@@ -35,7 +36,9 @@ public class BossHealth : MonoBehaviour, IDamageable
     public int CurrentHp => currentHp;
     public int MaxHp => maxHp;
     public string DisplayName => displayName;
-    public string Epithet => epithet;
+    public string Epithet => localizedEpithet.IsEmpty ? epithet : localizedEpithet.GetLocalizedString();
+    public bool HasLocalizedEpithet => !localizedEpithet.IsEmpty;
+    public void SetEpithetLocalization(string key) => localizedEpithet.SetReference(GameLocalization.Table, key);
     public bool IsDead => isDead;
 
     private void Awake()

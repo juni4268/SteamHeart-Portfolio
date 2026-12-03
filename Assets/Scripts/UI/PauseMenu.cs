@@ -36,6 +36,7 @@ public sealed class PauseMenu : MonoBehaviour
     private bool previousCursorVisible;
     private CursorLockMode previousCursorLock;
     private MenuPanelTransition presentation;
+    private Text mainHint;
     private bool closing;
 
     public bool IsOpen { get; private set; }
@@ -64,6 +65,7 @@ public sealed class PauseMenu : MonoBehaviour
         cancelAction.performed += OnCancel;
         overlayCanvas.sortingLayerID = overlayCanvas.rootCanvas.sortingLayerID;
         presentation = overlay.GetComponent<MenuPanelTransition>();
+        mainHint = mainPage.transform.Find("BackHint")?.GetComponent<Text>();
         overlay.SetActive(false);
     }
 
@@ -71,6 +73,9 @@ public sealed class PauseMenu : MonoBehaviour
     {
         if (!HasRequiredReferences) return;
         InputSystem.onBeforeUpdate += CapturePauseAvailability;
+        LastInputDevice.Changed += RefreshMainHint;
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+        RefreshMainHint();
         pauseAction.Enable();
         resumeButton.onClick.AddListener(Close);
         settingsButton.onClick.AddListener(ShowSettings);
@@ -86,6 +91,8 @@ public sealed class PauseMenu : MonoBehaviour
     {
         if (IsOpen) GameSettings.Save();
         FinishClose();
+        LastInputDevice.Changed -= RefreshMainHint;
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         InputSystem.onBeforeUpdate -= CapturePauseAvailability;
         pauseAction?.Disable();
         if (resumeButton != null) resumeButton.onClick.RemoveListener(Close);
@@ -102,6 +109,23 @@ public sealed class PauseMenu : MonoBehaviour
     {
         pauseAction?.Dispose();
         cancelAction?.Dispose();
+    }
+
+    private void OnLocaleChanged(UnityEngine.Localization.Locale locale)
+    {
+        RefreshMainHint();
+        if (settingsPage.activeSelf) title.text = GameLocalization.Get("settings");
+        else if (controlsPage.activeSelf) title.text = GameLocalization.Get("controls");
+        else if (quitPage.activeSelf) title.text = GameLocalization.Get("quit_game");
+        else title.text = GameLocalization.Get("paused");
+    }
+
+    private void RefreshMainHint()
+    {
+        if (mainHint == null) return;
+        string cancel = LastInputDevice.IsGamepad
+            ? PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadCancelPath) : "Esc";
+        mainHint.text = GameLocalization.Get("back_hint", cancel);
     }
 
     private void Update()
@@ -208,21 +232,21 @@ public sealed class PauseMenu : MonoBehaviour
     public void ShowSettings()
     {
         if (!IsOpen || closing || presentation.IsTransitioning) return;
-        ShowPage(settingsPage, "설정", settingsPanel.FirstSelection);
+        ShowPage(settingsPage, GameLocalization.Get("settings"), settingsPanel.FirstSelection);
     }
 
     public void ShowControls()
     {
         if (IsOpen && !closing && !presentation.IsTransitioning)
-            ShowPage(controlsPage, "조작 안내", controlsPage.GetComponent<ControlsGuideFeedback>().FirstSelection);
+            ShowPage(controlsPage, GameLocalization.Get("controls"), controlsPage.GetComponent<ControlsGuideFeedback>().FirstSelection);
     }
 
     public void ShowQuitConfirmation()
     {
-        if (IsOpen && !closing && !presentation.IsTransitioning) ShowPage(quitPage, "게임 종료", cancelQuitButton);
+        if (IsOpen && !closing && !presentation.IsTransitioning) ShowPage(quitPage, GameLocalization.Get("quit_game"), cancelQuitButton);
     }
 
-    private void ShowMain(Selectable selection) => ShowPage(mainPage, "일시정지", selection);
+    private void ShowMain(Selectable selection) => ShowPage(mainPage, GameLocalization.Get("paused"), selection);
 
     private void ShowPage(GameObject page, string heading, Selectable selection)
     {

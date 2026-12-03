@@ -67,12 +67,14 @@ public sealed class BossHealthBar : MonoBehaviour
     private void OnEnable()
     {
         GameSettings.Changed += ApplyVisibilitySettings;
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         if (hasStarted) BindBoss();
     }
 
     private void OnDisable()
     {
         GameSettings.Changed -= ApplyVisibilitySettings;
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         if (isSubscribed && bossHealth != null)
             bossHealth.HealthChanged -= UpdateHealthBar;
         if (isSubscribed && controller != null)
@@ -112,13 +114,23 @@ public sealed class BossHealthBar : MonoBehaviour
 
         nameLabel.text = bossHealth.DisplayName;
         UpdateNameFrameWidth();
-        epithetLabel.text = bossHealth.Epithet;
-        epithetLabel.gameObject.SetActive(!string.IsNullOrWhiteSpace(bossHealth.Epithet));
+        RefreshEpithet();
         SetHealthImmediate(bossHealth.CurrentHp, bossHealth.MaxHp);
         bool combatStarted = boss2Controller != null
             ? boss2Controller.CurrentState == Boss2CombatState.Fighting
             : controller == null || controller.IsExecutingPattern;
         if (!hasAppeared && combatStarted) PlayEntrance();
+    }
+
+    private void RefreshEpithet()
+    {
+        epithetLabel.text = bossHealth.Epithet;
+        epithetLabel.gameObject.SetActive(!string.IsNullOrWhiteSpace(epithetLabel.text));
+    }
+
+    private void OnLocaleChanged(UnityEngine.Localization.Locale locale)
+    {
+        if (bossHealth != null && epithetLabel != null) RefreshEpithet();
     }
 
     private void UpdateNameFrameWidth()

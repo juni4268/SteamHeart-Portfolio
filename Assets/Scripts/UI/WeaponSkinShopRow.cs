@@ -18,7 +18,7 @@ public sealed class WeaponSkinShopRow : MonoBehaviour
         Skin = skin;
         shop = owner;
         icon.sprite = skin.Icon;
-        nameLabel.text = skin.DisplayName;
+        nameLabel.text = owner.DisplayName(skin);
         selectButton.onClick.AddListener(Select);
         purchaseButton.onClick.AddListener(Purchase);
     }
@@ -26,7 +26,7 @@ public sealed class WeaponSkinShopRow : MonoBehaviour
     public void Refresh(bool selected, bool equipped, bool compatible)
     {
         bool owned = PlayerPermanentProgress.OwnsSkin(Skin);
-        purchaseLabel.text = !compatible ? "사용 불가" : equipped ? "장착 중" : owned ? "장착" : $"{Skin.ScrapCost} 고철 · 구매";
+        purchaseLabel.text = !compatible ? GameLocalization.Get("unavailable") : equipped ? GameLocalization.Get("equipped") : owned ? GameLocalization.Get("equip") : GameLocalization.Get("scrap_purchase", Skin.ScrapCost);
         purchaseButton.interactable = compatible && !equipped && (owned || PlayerPermanentProgress.Scrap >= Skin.ScrapCost);
         icon.color = selected ? Color.white : new Color(0.7f, 0.65f, 0.55f);
     }

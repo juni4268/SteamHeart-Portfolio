@@ -15,6 +15,37 @@ public sealed class MenuSafetyTests
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
     [Test]
+    public void SettingsNavigationIsConfiguredDuringNonInteractableTransition()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/GameSettingsPanel.prefab");
+        var instance = UnityEngine.Object.Instantiate(prefab);
+        try
+        {
+            var panel = instance.GetComponent<GameSettingsPanel>();
+            instance.GetComponent<CanvasGroup>().interactable = false;
+            typeof(GameSettingsPanel).GetMethod("ConfigureNavigation", PrivateInstance).Invoke(panel, null);
+
+            var columns = new SerializedObject(panel).FindProperty("controlColumns");
+            for (int i = 0; i < columns.arraySize; i++)
+            {
+                var column = (RectTransform)columns.GetArrayElementAtIndex(i).objectReferenceValue;
+                var controls = column.GetComponentsInChildren<Selectable>()
+                    .Where(control => control.IsActive() && control.interactable).ToArray();
+                Assert.That(controls.Length, Is.GreaterThan(1), column.name);
+                for (int j = 0; j < controls.Length - 1; j++)
+                {
+                    Assert.That(controls[j].navigation.selectOnDown, Is.EqualTo(controls[j + 1]), controls[j].name);
+                    Assert.That(controls[j + 1].navigation.selectOnUp, Is.EqualTo(controls[j]), controls[j + 1].name);
+                }
+            }
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
     public void SharedMenusProvideFixedKeyHintsAndIsolatedConfirmations()
     {
         foreach (string name in new[] { "GameSettingsPanel", "ControlsGuide" })
@@ -39,7 +70,7 @@ public sealed class MenuSafetyTests
         }
         var settings = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/GameSettingsPanel.prefab");
         var hint = settings.transform.Find("NavigationHint").GetComponent<Text>();
-        Assert.That(hint.text, Is.EqualTo("Tab 분류 이동"));
+        Assert.That(hint.text, Is.EqualTo("설정 영역 이동: Tab"));
         Assert.That(hint.preferredWidth, Is.LessThanOrEqualTo(hint.rectTransform.rect.width));
         var controls = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/ControlsGuide.prefab");
         var fixedKey = controls.transform.Find("Key9/Cap0").GetComponent<Image>();

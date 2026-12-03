@@ -151,11 +151,13 @@ public static class IndustrialUISetup
                 Transform toggle = gameplay.Find(toggles[i]);
                 Place(toggle, 0, 44 - i * 18 - (i > 0 ? 12 : 0), 124, 18);
                 Place(toggle.Find("Box"), -54, 0, 15, 15);
-                Place(toggle.Find("Label"), 12, 0, 98, 18);
+                float labelWidth = toggles[i] == "AutoSkipWatchedCutscenes" ? 106 : 98;
+                Place(toggle.Find("Label"), 12, 0, labelWidth, 18);
             }
             Place(gameplay.Find("GuideDescription"), 5, 29, 120, 10);
             Place(t.Find("Back"), 142, -94.5f, 84, 18);
             Place(t.Find("Back/Label"), 0, 0, 72, 14);
+            PositionSettingsLanguage(t);
             Inactive(t, "BottomSeam");
         });
         EditPrefab("ControlsGuide", root =>
@@ -497,12 +499,37 @@ public static class IndustrialUISetup
         string[] toggles = { "InteractionKeys", "DamageNumbers", "EnemyHealthBars", "BossHealthBar", "AutoSkipWatchedCutscenes" };
         for (int i = 0; i < toggles.Length; i++)
             StyleToggle(gameplay.Find(toggles[i]), 44 - i * 18 - (i > 0 ? 12 : 0), 124, null);
+        Text autoSkipLabel = gameplay.Find("AutoSkipWatchedCutscenes/Label").GetComponent<Text>();
+        autoSkipLabel.text = "이미 본 컷신 자동 건너뛰기";
+        autoSkipLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 106);
         Place(gameplay.Find("GuideDescription"), 5, 29, 120, 10);
         StyleText(gameplay.Find("GuideDescription").GetComponent<Text>(), 6, TextAnchor.MiddleLeft);
         Transform back = t.Find("Back");
         Button(back, 142, -94.5f, 84, 18, true);
+        PositionSettingsLanguage(t);
         serialized.ApplyModifiedPropertiesWithoutUndo();
         ApplySettingsSafety(t);
+    }
+
+    // Language is a footer control; keep the field aligned with the existing Back button.
+    public static void PositionSettingsLanguage(Transform root)
+    {
+        Transform display = root.Find("Display");
+        Transform field = display.Find("Language") ?? root.Find("Sound/Language");
+        Transform title = display.Find("LanguageTitle") ?? root.Find("Sound/LanguageTitle");
+        if (field == null || title == null) return;
+
+        if (field.parent != display) field.SetParent(display, false);
+        if (title.parent != display) title.SetParent(display, false);
+        Place(field, 25, -89.5f, 98, 19);
+        Place(title, -46, -89.5f, 38, 14);
+        Place(root.Find("NavigationHint"), -135, -94.5f, 110, 12);
+
+        Dropdown dropdown = field.GetComponent<Dropdown>();
+        Place(dropdown.captionText.transform, -6, 0, 76, 16);
+        Place(field.Find("Arrow"), 39, 0, 7, 5);
+        dropdown.template.sizeDelta = new Vector2(98, 100);
+        Place(dropdown.template.Find("Viewport/Content/Item/Item Checkmark"), -41, 0, 6, 6);
     }
 
     [MenuItem("Tools/Project K/Apply Menu Confirmations")]
@@ -523,7 +550,7 @@ public static class IndustrialUISetup
 
     private static void ApplySettingsSafety(Transform root)
     {
-        Label(root, "NavigationHint", "Tab 분류 이동",
+        Label(root, "NavigationHint", "설정 영역 이동: Tab",
             -45, -94.5f, 270, 12, 6, TextAnchor.MiddleLeft);
         var data = new SerializedObject(root.GetComponent<GameSettingsPanel>());
         data.FindProperty("displayConfirmation").objectReferenceValue = ConfirmationDialog(root);
@@ -816,7 +843,7 @@ public static class IndustrialUISetup
                 x += 8;
             }
         }
-        Text hint = Label(root, "BindingHint", "키변경 : 키캡 선택 → Enter/클릭 → 새 입력 · Esc 뒤로", 0, -94.5f, 184, 12, 6);
+        Text hint = Label(root, "BindingHint", "키 변경: Enter 또는 클릭 · 뒤로: Esc", 0, -94.5f, 184, 12, 6);
         Place(root.Find("BottomSeam"), 0, -83, 368, 1);
         feedback.FindProperty("bindingHint").objectReferenceValue = hint;
         Transform reset = root.Find("ResetBindings");
@@ -964,7 +991,7 @@ public static class IndustrialUISetup
         foreach (string name in new[] { "DirectionHint", "MenuHint" })
             if (diagram.Find(name) is Transform hint) hint.SetParent(page, false);
         Label(page, "DirectionHint", "왼쪽 스틱\n/ 방향키", -139, 44, 80, 28, 7);
-        Label(page, "MenuHint", "A 선택\nB 뒤로", 139, 44, 80, 28, 7);
+        Label(page, "MenuHint", "선택: A\n뒤로: B", 139, 44, 80, 28, 7);
 
         string[] headings = { "방향 조작", "액션", "스킬", "상호작용·시스템" };
         for (int i = 0; i < 4; i++)
@@ -985,7 +1012,7 @@ public static class IndustrialUISetup
             ("Counter", "카운터", "LB", "leftShoulder", "", 2, 1),
             ("Interact", "상호작용", "Y", "buttonNorth", "", 3, 0),
             ("Portal", "지역 이동", "↑", "dpad/up", "leftStick/up", 3, 1),
-            ("Pause", "일시정지", "Start", "start", "", 3, 2)
+            ("Pause", "일시 정지", "Start", "start", "", 3, 2)
         };
         var feedback = new SerializedObject(root.GetComponent<ControlsGuideFeedback>());
         SerializedProperty gamepadCaps = feedback.FindProperty("gamepadKeycaps");
@@ -1040,7 +1067,7 @@ public static class IndustrialUISetup
             padBindings.Add(cap, id);
             padButtons.Add(button);
         }
-        Text padHint = Label(page, "InputHint", "키변경 : 버튼 선택 → A/클릭 → 새 입력\nLB/RB 탭 전환 · B 뒤로", 0, -94.5f, 184, 14, 6);
+        Text padHint = Label(page, "InputHint", "버튼 변경: A 또는 클릭\n탭 전환: LB/RB · 뒤로: B", 0, -94.5f, 184, 14, 6);
         feedback.FindProperty("gamepadBindingHint").objectReferenceValue = padHint;
         feedback.ApplyModifiedPropertiesWithoutUndo();
         if (page.Find("TabsHint") is Transform oldTabsHint) Object.DestroyImmediate(oldTabsHint.gameObject);
@@ -1387,6 +1414,7 @@ public static class IndustrialUISetup
         for (int i = 0; i < buttons.Length; i++)
             Button(main.Find(buttons[i]), 0, 38 - i * 32, 174, 25, i == 0);
         Place(main.Find("BackHint"), 0, -91, 170, 14);
+        main.Find("BackHint").GetComponent<Text>().text = "돌아가기: Esc";
         StyleText(main.Find("BackHint").GetComponent<Text>(), 8, TextAnchor.MiddleCenter);
         ConfigureQuit(panel.Find("QuitPage"));
         panel.Find("MainPage").gameObject.SetActive(true);
@@ -1421,6 +1449,7 @@ public static class IndustrialUISetup
         string[] buttons = { "StartGame", "Settings", "Controls", "Quit" };
         for (int i = 0; i < buttons.Length; i++) Button(page.Find(buttons[i]), 0, 40 - i * 32, 174, 25, i == 0);
         Place(page.Find("BackHint"), 0, -91, 190, 14);
+        page.Find("BackHint").GetComponent<Text>().text = "이동: 방향키 · 선택: Enter";
         StyleText(page.Find("BackHint").GetComponent<Text>(), 7, TextAnchor.MiddleCenter);
         Transform panel = root.transform.Find("Modal/MenuPanel");
         Place(panel, 0, 0, 448, 252);
@@ -1468,7 +1497,7 @@ public static class IndustrialUISetup
         titlePlate.enabled = true;
         titlePlate.gameObject.SetActive(true);
         Place(card.Find("Title"), 0, 72, 82, 20);
-        card.Find("Title").GetComponent<Text>().text = "제작대";
+        card.Find("Title").GetComponent<Text>().text = "작업대";
         StyleText(card.Find("Title").GetComponent<Text>(), 14, TextAnchor.MiddleCenter);
         RectTransform scrapInfo = Rect(card, "ScrapInfo", -25, 72, 0, 18);
         scrapInfo.anchorMin = scrapInfo.anchorMax = new Vector2(1, 0.5f);
@@ -1532,7 +1561,7 @@ public static class IndustrialUISetup
         string[] prefixes = { "material", "attack", "health", "hitInvincibility" };
         string[] cards = { "MaterialCard", "AttackCard", "HealthCard", "HitInvincibilityCard" };
         string[] buttonNames = { "BuyMaterial", "BuyAttack", "BuyHealthPiece", "BuyHitInvincibility" };
-        string[] titles = { "공통 강화 재화", "공격력 강화", "최대 체력 강화", "피격 무적시간 강화" };
+        string[] titles = { "강화 재료", "공격력 강화", "최대 체력 강화", "피격 후 무적 시간 강화" };
         for (int i = 0; i < prefixes.Length; i++)
         {
             float x = i % 2 == 0 ? -83 : 83;
@@ -1554,7 +1583,7 @@ public static class IndustrialUISetup
             // Older panels kept the purchase label under this name.
             Transform oldLabel = button.Find("PurchaseLabel");
             if (oldLabel != null && button.Find("Label") == null) oldLabel.name = "Label";
-            Text purchase = Label(button, "Label", i == 0 ? "5 고철 · 구매" : "재화 3개 · 강화", 0, 0, 126, 16, 8);
+            Text purchase = Label(button, "Label", i == 0 ? "5 고철 · 구매" : "강화 재료 3개 · 강화", 0, 0, 126, 16, 8);
             Transform oldStatus = button.Find("Status");
             if (oldStatus != null) oldStatus.SetParent(info, false);
             Text status = Label(info, "Status", string.Empty, 0, -42, 148, 8, 7);
@@ -1639,7 +1668,7 @@ public static class IndustrialUISetup
         StyleText(card.Find("Title").GetComponent<Text>(), 13, TextAnchor.MiddleCenter);
         Picture(card, "HeaderSeam", "16_horizontal_divider", 0, 66, 400, 1);
         Picture(card, "BottomSeam", "16_horizontal_divider", 0, -78, 400, 1).gameObject.SetActive(true);
-        Label(card, "ControlsHint", "방향키 이동 · Z / Enter 선택 · Esc 닫기", -55, -90, 280, 12, 7, TextAnchor.MiddleLeft);
+        Label(card, "ControlsHint", "이동: 방향키 · 선택: Z 또는 Enter · 닫기: Esc", -55, -90, 280, 12, 7, TextAnchor.MiddleLeft);
 
         // The 410-unit content area is split into 246 (60%) and 164 (40%).
         RectTransform layout = Rect(card, "UpgradeLayout", 0, -6, 410, 136);
@@ -1661,7 +1690,7 @@ public static class IndustrialUISetup
         triangleData.FindProperty("cornerRadius").floatValue = 3f;
         triangleData.ApplyModifiedPropertiesWithoutUndo();
         string[] prefixes = { "attack", "health", "hitInvincibility" };
-        string[] captions = { "공격력", "체력", "피격 무적" };
+        string[] captions = { "공격력", "최대 체력", "무적 시간" };
         Vector2[] centers = { new Vector2(-76, 22), new Vector2(76, 22), new Vector2(0, -52) };
         string[] valueFields = { "attackValueLabel", "healthBonusLabel", "hitInvincibilityValueLabel" };
         string[] buttonNames = { "BuyAttack", "BuyHealthPiece", "BuyHitInvincibility" };
@@ -1761,7 +1790,7 @@ public static class IndustrialUISetup
             Undo.RegisterCreatedObjectUndo(buyMaterial.gameObject, "Create Workshop Material Purchase Button");
         }
         buyMaterial.gameObject.SetActive(true);
-        Text purchaseLabel = Label(buyMaterial, "Label", "재료 구매", -24, 0, 82, 14, 8);
+        Text purchaseLabel = Label(buyMaterial, "Label", "강화 재료 구매", -24, 0, 82, 14, 8);
         purchaseLabel.gameObject.SetActive(true);
         Button purchaseButton = Button(buyMaterial, 0, 2, 142, 22);
         Place(purchaseLabel.transform, -24, 0, 82, 14);
@@ -1969,7 +1998,7 @@ public static class IndustrialUISetup
         Transform right = overlay.Find("Card/UpgradeLayout/PurchaseArea");
         var data = new SerializedObject(overlay.GetComponent<UpgradeShopView>());
         string[] names = { "BuyAttack", "BuyHealthPiece", "BuyHitInvincibility" };
-        string[] captions = { "공격력", "체력", "무적" };
+        string[] captions = { "공격력", "최대 체력", "무적 시간" };
         WeaponSkinCatalog catalog = AssetDatabase.LoadAssetAtPath<WeaponSkinCatalog>("Assets/Data/Weapon/WeaponSkinCatalog.asset");
         Sprite[] icons = {
             catalog.DefaultSkin.Icon,

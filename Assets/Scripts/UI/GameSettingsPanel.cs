@@ -4,6 +4,8 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 // Shared by the title and pause menus; all controls are editable Prefab objects.
@@ -15,6 +17,7 @@ public sealed class GameSettingsPanel : MonoBehaviour
     [SerializeField] private Text[] volumeLabels;
     [SerializeField] private Dropdown displayMode;
     [SerializeField] private Dropdown resolution;
+    [SerializeField] private Dropdown language;
     [SerializeField] private Toggle vSync;
     [SerializeField] private Toggle interactionKeys;
     [SerializeField] private Toggle damageNumbers;
@@ -25,6 +28,8 @@ public sealed class GameSettingsPanel : MonoBehaviour
     [SerializeField] private MenuConfirmationDialog displayConfirmation;
 
     private readonly List<Vector2Int> resolutions = new List<Vector2Int>();
+    private static readonly string[] LocaleCodes = { "ko", "en", "ja", "zh-Hans", "zh-Hant" };
+    private static readonly string[] LocaleNames = { "한국어", "English", "日本語", "简体中文", "繁體中文" };
     private InputAction switchPaneAction;
     private Text navigationHint;
     private float displayConfirmationDeadline;
@@ -60,6 +65,21 @@ public sealed class GameSettingsPanel : MonoBehaviour
             GameSettings.ResolutionHeight, value == 0, displayMode));
         resolution.onValueChanged.AddListener(value => PreviewDisplay(resolutions[value].x,
             resolutions[value].y, GameSettings.Fullscreen, resolution));
+        if (language != null)
+        {
+            language.ClearOptions();
+            language.AddOptions(LocaleNames.ToList());
+            language.onValueChanged.AddListener(value =>
+            {
+                Locale locale = LocalizationSettings.AvailableLocales.GetLocale(LocaleCodes[value]);
+                if (locale != null)
+                {
+                    LocalizationSettings.SelectedLocale = locale;
+                    PlayerPrefs.SetString("ProjectK.Language", LocaleCodes[value]);
+                    PlayerPrefs.Save();
+                }
+            });
+        }
         vSync.onValueChanged.AddListener(GameSettings.SetVSync);
         interactionKeys.onValueChanged.AddListener(GameSettings.SetInteractionKeys);
         damageNumbers.onValueChanged.AddListener(GameSettings.SetDamageNumbers);
@@ -73,6 +93,8 @@ public sealed class GameSettingsPanel : MonoBehaviour
     {
         switchPaneAction.Enable();
         LastInputDevice.Changed += RefreshNavigationHint;
+        LocalizationSettings.SelectedLocaleChanged += RefreshLanguage;
+        RefreshLanguage(LocalizationSettings.SelectedLocale);
         RefreshNavigationHint();
         GameSettings.Changed += Refresh;
         RefreshResolutions();
@@ -85,6 +107,7 @@ public sealed class GameSettingsPanel : MonoBehaviour
         displayConfirmation.TryCancel();
         switchPaneAction.Disable();
         LastInputDevice.Changed -= RefreshNavigationHint;
+        LocalizationSettings.SelectedLocaleChanged -= RefreshLanguage;
         GameSettings.Changed -= Refresh;
         GameSettings.Save();
     }
@@ -94,8 +117,18 @@ public sealed class GameSettingsPanel : MonoBehaviour
     private void RefreshNavigationHint()
     {
         if (navigationHint == null) return;
-        string shoulder = PlayerKeyBindings.GamepadDisplayName("<Gamepad>/rightShoulder");
-        navigationHint.text = LastInputDevice.IsGamepad ? $"{shoulder} 분류 이동" : "Tab 분류 이동";
+        string key = LastInputDevice.IsGamepad ? PlayerKeyBindings.GamepadDisplayName("<Gamepad>/rightShoulder") : "Tab";
+        navigationHint.text = GameLocalization.Get("nav_hint", key);
+    }
+
+    private void RefreshLanguage(Locale locale)
+    {
+        if (language != null)
+            language.SetValueWithoutNotify(Mathf.Max(0, Array.IndexOf(LocaleCodes, locale?.Identifier.Code)));
+        displayMode.ClearOptions();
+        displayMode.AddOptions(new List<string> { GameLocalization.Get("fullscreen"), GameLocalization.Get("windowed") });
+        displayMode.SetValueWithoutNotify(GameSettings.Fullscreen ? 0 : 1);
+        RefreshNavigationHint();
     }
 
     private void SwitchFocusPane()
@@ -121,16 +154,17 @@ public sealed class GameSettingsPanel : MonoBehaviour
 
     private void ConfigureNavigation()
     {
+        var columns = controlColumns.Select(column => column.GetComponentsInChildren<Selectable>()
+            .Where(control => control.enabled && control.gameObject.activeInHierarchy && control.interactable).ToArray()).ToArray();
         for (int column = 0; column < controlColumns.Length; column++)
         {
-            // Dropdown templates contain Toggles that are not part of the board navigation.
-            var controls = controlColumns[column].GetComponentsInChildren<Selectable>()
-                .Where(control => control.IsActive() && control.IsInteractable()).ToArray();
+            // Ignore parent CanvasGroup transitions, but exclude inactive dropdown templates.
+            var controls = columns[column];
             for (int row = 0; row < controls.Length; row++)
                 SetNavigation(controls[row], row > 0 ? controls[row - 1] : null,
                     row + 1 < controls.Length ? controls[row + 1] : backButton,
-                    column > 0 ? FirstControl(controlColumns[column - 1]) : null,
-                    column + 1 < controlColumns.Length ? FirstControl(controlColumns[column + 1]) : null);
+                    column > 0 && columns[column - 1].Length > 0 ? columns[column - 1][0] : null,
+                    column + 1 < columns.Length && columns[column + 1].Length > 0 ? columns[column + 1][0] : null);
         }
         SetNavigation(backButton, resetButtons[resetButtons.Length - 1], null, resetButtons[0]);
     }
@@ -197,8 +231,8 @@ public sealed class GameSettingsPanel : MonoBehaviour
         Screen.SetResolution(width, height, fullscreen);
         // Keep unconfirmed display changes out of PlayerPrefs, even if another system saves.
         displayConfirmationDeadline = Time.unscaledTime + 15f;
-        displayConfirmation.Show("화면 설정 확인", "변경한 화면 설정을 유지할까요?",
-            "15초 후 이전 설정으로 돌아갑니다.", "유지", "되돌리기", selection, accepted =>
+        displayConfirmation.Show(GameLocalization.Get("display_confirm"), GameLocalization.Get("display_question"),
+            GameLocalization.Get("display_revert", 15), GameLocalization.Get("keep"), GameLocalization.Get("revert"), selection, accepted =>
             {
                 displayConfirmationDeadline = 0f;
                 if (accepted)
@@ -218,15 +252,16 @@ public sealed class GameSettingsPanel : MonoBehaviour
         if (!displayConfirmation.IsOpen) return;
         int seconds = Mathf.Clamp(Mathf.CeilToInt(displayConfirmationDeadline - Time.unscaledTime), 0, 15);
         if (seconds <= 0) displayConfirmation.TryCancel();
-        else displayConfirmation.SetDetail($"{seconds}초 후 이전 설정으로 돌아갑니다.");
+        else displayConfirmation.SetDetail(GameLocalization.Get("display_revert", seconds));
     }
 
     public bool TryCloseConfirmation() => displayConfirmation.TryCancel();
 
     public bool TryCloseDropdown()
     {
-        foreach (Dropdown dropdown in new[] { displayMode, resolution })
+        foreach (Dropdown dropdown in new[] { displayMode, resolution, language })
         {
+            if (dropdown == null) continue;
             // uGUI adds an active child Canvas for the open option list.
             if (dropdown.GetComponentInChildren<Canvas>() != null)
             {

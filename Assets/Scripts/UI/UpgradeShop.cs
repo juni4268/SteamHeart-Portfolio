@@ -212,7 +212,8 @@ public sealed class UpgradeShop : MonoBehaviour
         string submit = PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadSubmitPath);
         string cancel = PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadCancelPath);
         controlsHint.text = LastInputDevice.IsGamepad
-            ? $"스틱 / 방향키 이동 · {submit} 선택 · {cancel} 닫기" : "방향키 이동 · Z / Enter 선택 · Esc 닫기";
+            ? GameLocalization.Get("shop_hint_gamepad", submit, cancel)
+            : GameLocalization.Get("shop_hint_keyboard");
     }
     private void OnConfirm(InputAction.CallbackContext context)
     {
@@ -226,7 +227,7 @@ public sealed class UpgradeShop : MonoBehaviour
     private void Refresh()
     {
         if (!IsOpen) return;
-        scrapLabel.text = $"보유 고철  <color=#FFC36B>{PlayerPermanentProgress.Scrap:N0}</color>";
+        scrapLabel.text = GameLocalization.Get("scrap_amount", PlayerPermanentProgress.Scrap.ToString("N0"));
         view.Refresh();
         materialButton.interactable = PlayerPermanentProgress.CanPurchaseMaterial;
         attackButton.interactable = healthButton.interactable = hitInvincibilityButton.interactable = true;

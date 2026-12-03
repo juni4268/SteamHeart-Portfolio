@@ -113,9 +113,9 @@ public sealed class UpgradeShopView : MonoBehaviour
         UpgradeSettings settings = UpgradeSettings.Shared;
         int required = settings.MaterialsPerUpgrade;
         int collected = PlayerPermanentProgress.UpgradeMaterials;
-        attackHeading.text = $"1회 +{settings.AttackPowerIncrease} · 최대 +{settings.MaxAttackPowerBonus}";
-        healthHeading.text = $"1회 +{settings.MaxHealthIncrease} · 최대 +{settings.MaxHealthBonus}";
-        hitInvincibilityHeading.text = $"1회 +{settings.HitInvincibilityIncrease:0.##}초 · 최대 +{settings.MaxHitInvincibilityBonus:0.##}초";
+        attackHeading.text = GameLocalization.Get("upgrade_amount", settings.AttackPowerIncrease, settings.MaxAttackPowerBonus);
+        healthHeading.text = GameLocalization.Get("upgrade_amount", settings.MaxHealthIncrease, settings.MaxHealthBonus);
+        hitInvincibilityHeading.text = GameLocalization.Get("upgrade_seconds", settings.HitInvincibilityIncrease.ToString("0.##"), settings.MaxHitInvincibilityBonus.ToString("0.##"));
         attackValueLabel.gameObject.SetActive(false);
         healthBonusLabel.gameObject.SetActive(false);
         hitInvincibilityValueLabel.gameObject.SetActive(false);
@@ -129,7 +129,7 @@ public sealed class UpgradeShopView : MonoBehaviour
             materialFrames[i].color = i < collected ? new Color(1f, 0.65f, 0.2f, 0.5f)
                 : new Color(0.7f, 0.45f, 0.2f, 0.08f);
         }
-        materialPurchaseLabel.text = "재료 구매";
+        materialPurchaseLabel.text = GameLocalization.Get("buy_material");
         int next = Mathf.Clamp(collected, 0, materialSlots.Length - 1);
         materialPurchaseButton.gameObject.SetActive(true);
         materialPurchaseButton.interactable = PlayerPermanentProgress.CanPurchaseMaterial;
@@ -137,10 +137,10 @@ public sealed class UpgradeShopView : MonoBehaviour
             materialFrames[next].color = new Color(1f, 0.8f, 0.4f, 0.35f);
         materialStatusLabel.color = shortageTextColor;
         materialStatusLabel.text = collected < required && PlayerPermanentProgress.Scrap < settings.MaterialScrapCost
-            ? $"{settings.MaterialScrapCost - PlayerPermanentProgress.Scrap} 고철 부족" : string.Empty;
-        attackPurchaseLabel.text = "공격력";
-        healthPurchaseLabel.text = "체력";
-        hitInvincibilityPurchaseLabel.text = "무적";
+            ? GameLocalization.Get("scrap_missing", settings.MaterialScrapCost - PlayerPermanentProgress.Scrap) : string.Empty;
+        attackPurchaseLabel.text = GameLocalization.Get("attack_power");
+        healthPurchaseLabel.text = GameLocalization.Get("max_health");
+        hitInvincibilityPurchaseLabel.text = GameLocalization.Get("invincibility");
         RefreshSelectedUpgrade(settings);
         triangle.SetProgress(new Vector3(
             (float)PlayerPermanentProgress.AttackPowerBonus / settings.MaxAttackPowerBonus,
@@ -161,7 +161,7 @@ public sealed class UpgradeShopView : MonoBehaviour
         string maximum;
         if (selectedUpgrade == UpgradeKind.Attack)
         {
-            title = "공격력";
+            title = GameLocalization.Get("attack_power");
             int value = PlayerPermanentProgress.AttackPowerBonus;
             current = $"+{value}";
             next = $"+{value + Mathf.Min(settings.AttackPowerIncrease, Mathf.Max(0, settings.MaxAttackPowerBonus - value))}";
@@ -169,7 +169,7 @@ public sealed class UpgradeShopView : MonoBehaviour
         }
         else if (selectedUpgrade == UpgradeKind.Health)
         {
-            title = "체력";
+            title = GameLocalization.Get("max_health");
             int value = PlayerPermanentProgress.BonusMaxHP;
             current = $"+{value}";
             next = $"+{value + Mathf.Min(settings.MaxHealthIncrease, Mathf.Max(0, settings.MaxHealthBonus - value))}";
@@ -177,16 +177,16 @@ public sealed class UpgradeShopView : MonoBehaviour
         }
         else
         {
-            title = "피격 무적시간";
+            title = GameLocalization.Get("invincibility_after_hit");
             float value = PlayerPermanentProgress.HitInvincibilityBonus;
-            current = $"+{value:0.##}초";
-            next = $"+{Mathf.Min(value + settings.HitInvincibilityIncrease, settings.MaxHitInvincibilityBonus):0.##}초";
-            maximum = $"+{settings.MaxHitInvincibilityBonus:0.##}초";
+            current = GameLocalization.Get("seconds", value.ToString("0.##"));
+            next = GameLocalization.Get("seconds", Mathf.Min(value + settings.HitInvincibilityIncrease, settings.MaxHitInvincibilityBonus).ToString("0.##"));
+            maximum = GameLocalization.Get("seconds", settings.MaxHitInvincibilityBonus.ToString("0.##"));
         }
         selectedHeading.text = title;
         selectedComparison.text = SelectedUpgradeAtLimit ? current : $"{current} → <color=#FFC36B>{next}</color>";
-        selectedLimit.text = $"최대 {maximum}";
-        confirmLabel.text = SelectedUpgradeAtLimit ? "강화 완료" : $"{(selectedUpgrade == UpgradeKind.HitInvincibility ? "무적시간" : title)} 강화";
+        selectedLimit.text = GameLocalization.Get("maximum", maximum);
+        confirmLabel.text = SelectedUpgradeAtLimit ? GameLocalization.Get("max_level") : GameLocalization.Get("upgrade_named", selectedUpgrade == UpgradeKind.HitInvincibility ? GameLocalization.Get("invincibility") : title);
         confirmButton.interactable = PlayerPermanentProgress.HasUpgradeMaterials && !SelectedUpgradeAtLimit;
         for (int i = 0; i < selectionMarks.Length; i++)
         {

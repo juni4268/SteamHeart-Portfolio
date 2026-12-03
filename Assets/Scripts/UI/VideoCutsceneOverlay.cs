@@ -50,8 +50,8 @@ public sealed class VideoCutsceneOverlay : MonoBehaviour
         Text label = skipButton != null ? skipButton.GetComponentInChildren<Text>(true) : null;
         if (label == null) return;
         string key = LastInputDevice.IsGamepad
-            ? PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadCancelPath) : "ESC";
-        label.text = $"건너뛰기 [{key}]";
+            ? PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadCancelPath) : "Esc";
+        label.text = GameLocalization.Get("skip", key);
     }
 
     // Skipping uses the normal completion callback unless a separate destination is supplied.

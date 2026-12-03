@@ -41,6 +41,7 @@ public sealed class TitleMenu : MonoBehaviour
     private bool isSwitching;
     private MenuPanelTransition mainPresentation;
     private MenuPanelTransition modalPresentation;
+    private Text mainHint;
 
     private bool HasRequiredReferences => menuGroup != null && mainPage != null && modal != null
         && controlsPage != null && controlsButton != null && controlsBackButton != null
@@ -64,6 +65,7 @@ public sealed class TitleMenu : MonoBehaviour
         cancelAction.performed += OnCancel;
         mainPresentation = mainPage.GetComponent<MenuPanelTransition>();
         modalPresentation = modal.GetComponent<MenuPanelTransition>();
+        mainHint = mainPage.transform.Find("BackHint")?.GetComponent<Text>();
         mainPage.SetActive(true);
         modal.SetActive(false);
         Cursor.lockState = CursorLockMode.None;
@@ -74,6 +76,9 @@ public sealed class TitleMenu : MonoBehaviour
     {
         if (!HasRequiredReferences) return;
         cancelAction.Enable();
+        LastInputDevice.Changed += RefreshMainHint;
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+        RefreshMainHint();
         startButton.onClick.AddListener(StartGame);
         settingsButton.onClick.AddListener(ShowSettings);
         controlsButton.onClick.AddListener(ShowControls);
@@ -93,6 +98,8 @@ public sealed class TitleMenu : MonoBehaviour
     private void OnDisable()
     {
         GameSettings.Save();
+        LastInputDevice.Changed -= RefreshMainHint;
+        UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         cancelAction?.Disable();
         mainPresentation?.ResetImmediate();
         modalPresentation?.ResetImmediate();
@@ -108,6 +115,22 @@ public sealed class TitleMenu : MonoBehaviour
     }
 
     private void OnDestroy() => cancelAction?.Dispose();
+
+    private void OnLocaleChanged(UnityEngine.Localization.Locale locale)
+    {
+        RefreshMainHint();
+        if (settingsPage.activeSelf) modalTitle.text = GameLocalization.Get("settings");
+        else if (controlsPage.activeSelf) modalTitle.text = GameLocalization.Get("controls");
+        else if (quitPage.activeSelf) modalTitle.text = GameLocalization.Get("quit_game");
+    }
+
+    private void RefreshMainHint()
+    {
+        if (mainHint == null) return;
+        mainHint.text = LastInputDevice.IsGamepad
+            ? GameLocalization.Get("title_hint_gamepad", PlayerKeyBindings.GamepadDisplayName(PlayerKeyBindings.GamepadSubmitPath))
+            : GameLocalization.Get("title_hint_keyboard");
+    }
 
     private void OnValidate()
     {
@@ -156,19 +179,19 @@ public sealed class TitleMenu : MonoBehaviour
     public void ShowSettings()
     {
         if (isLoading || isSwitching || mainPresentation.IsTransitioning || SceneTransitionOverlay.IsTransitioning) return;
-        ShowPage(settingsPage, "설정", settingsPanel.FirstSelection);
+        ShowPage(settingsPage, GameLocalization.Get("settings"), settingsPanel.FirstSelection);
     }
 
     public void ShowControls()
     {
         if (!isLoading && !isSwitching && !mainPresentation.IsTransitioning && !SceneTransitionOverlay.IsTransitioning)
-            ShowPage(controlsPage, "조작 안내", controlsPage.GetComponent<ControlsGuideFeedback>().FirstSelection);
+            ShowPage(controlsPage, GameLocalization.Get("controls"), controlsPage.GetComponent<ControlsGuideFeedback>().FirstSelection);
     }
 
     public void ShowQuitConfirmation()
     {
         if (!isLoading && !isSwitching && !mainPresentation.IsTransitioning && !SceneTransitionOverlay.IsTransitioning)
-            ShowPage(quitPage, "게임 종료", cancelQuitButton);
+            ShowPage(quitPage, GameLocalization.Get("quit_game"), cancelQuitButton);
     }
 
     public void Back()
